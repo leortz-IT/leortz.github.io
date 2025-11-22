@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>QR Code Redirector - Câmera Imediata</title>
+    <style>
+        /* Estilos básicos para centralizar e garantir tela cheia em dispositivos móveis */
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+        }
+        #qr-reader-container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #qr-reader-results {
+            margin-top: 20px;
+            font-size: 1.1em;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+<div id="qr-reader-container">
+    <h2>Aponte a Câmera para o QR Code</h2>
+    <div id="qr-reader" style="width: 100%;"></div>
+    <div id="qr-reader-results">Aguardando leitura...</div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+
+<script>
+    // 2. Configuração e Inicialização do Scanner
+    function docReady(fn) {
+        // Garante que o script só rode após o DOM estar totalmente carregado
+        if (document.readyState === "complete" || document.readyState === "interactive") {
+            setTimeout(fn, 1);
+        } else {
+            document.addEventListener("DOMContentLoaded", fn);
+        }
+    }
+
+    docReady(function() {
+        const resultContainer = document.getElementById('qr-reader-results');
+        
+        // Inicializa o scanner no elemento 'qr-reader'
+        const html5QrcodeScanner = new Html5QrcodeScanner(
+            "qr-reader", // ID do elemento DIV
+            { 
+                fps: 10, 
+                qrbox: {width: 250, height: 250}, // Define o tamanho da caixa de visualização
+                // Desabilita a inversão (para melhorar a leitura em mobile)
+                disableFlip: false 
+            }, 
+            /* verbose= */ false 
+        );
+
+        // 3. Função de Sucesso (Onde o redirecionamento acontece)
+        function onScanSuccess(decodedText, decodedResult) {
+            // O código foi lido!
+            resultContainer.innerHTML = `QR Code LIDO! Redirecionando para: <b>${decodedText}</b>`;
+            
+            // **PASSO CRUCIAL: O REDIRECIONAMENTO**
+            // Interrompe o scanner para liberar a câmera
+            html5QrcodeScanner.clear();
+            
+            // Redireciona para o link contido no QR Code.
+            // Verifica se o texto é uma URL para evitar redirecionamento indesejado para texto simples.
+            if (decodedText.startsWith("http://") || decodedText.startsWith("https://")) {
+                window.location.href = decodedText;
+            } else {
+                // Se for apenas texto (não URL), exibe, mas não redireciona
+                resultContainer.innerHTML = `Conteúdo lido: <b>${decodedText}</b> (Não é um link de redirecionamento)`;
+            }
+        }
+
+        // 4. Inicializa o scanner
+        html5QrcodeScanner.render(onScanSuccess, (errorMessage) => {
+            // Função de erro (chamada frequentemente, pode ser ignorada ou usada para feedback)
+            // console.log(`Scan error: ${errorMessage}`);
+        });
+    });
+</script>
+
+</body>
+</html>
